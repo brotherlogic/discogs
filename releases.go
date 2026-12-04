@@ -34,7 +34,7 @@ func (p *prodClient) GetMasterReleases(ctx context.Context, masterId int64, page
 	}
 
 	resp := &MasterReleasesResponse{}
-	err := p.makeDiscogsRequest("GET", url, "", "/masters/mid/versions", resp)
+	err := p.makeDiscogsRequest(ctx, "GET", url, "", "/masters/mid/versions", resp)
 	if err != nil {
 		return nil, fmt.Errorf("unable to get mids: %w", err)
 	}
@@ -59,7 +59,7 @@ func (p *prodClient) SetRating(ctx context.Context, releaseid int64, rating int3
 	resp := &RatingResponse{}
 
 	if rating == 0 {
-		return p.makeDiscogsRequest("DELETE", url, "", "/releases/rid/rating/uname", resp)
+		return p.makeDiscogsRequest(ctx, "DELETE", url, "", "/releases/rid/rating/uname", resp)
 	}
 
 	data := &Rating{
@@ -70,14 +70,14 @@ func (p *prodClient) SetRating(ctx context.Context, releaseid int64, rating int3
 		return err
 	}
 
-	return p.makeDiscogsRequest("PUT", url, string(v), "/releases/rid/rating/uname", resp)
+	return p.makeDiscogsRequest(ctx, "PUT", url, string(v), "/releases/rid/rating/uname", resp)
 }
 
 func (p *prodClient) GetRelease(ctx context.Context, releaseId int64) (*pb.Release, error) {
 	url := fmt.Sprintf("/releases/%v", releaseId)
 
 	resp := &IndividualRelease{}
-	err := p.makeDiscogsRequest("GET", url, "", "/releases/rid/", resp)
+	err := p.makeDiscogsRequest(ctx, "GET", url, "", "/releases/rid/", resp)
 	if err != nil {
 		return nil, fmt.Errorf("unable to get release: %w", err)
 	}

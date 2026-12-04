@@ -16,6 +16,7 @@ type DiscogsUser struct {
 func (d *prodClient) GetDiscogsUser(ctx context.Context) (*pb.User, error) {
 	user := &DiscogsUser{}
 	err := d.makeDiscogsRequest(
+		ctx,
 		"GET",
 		"/oauth/identity",
 		"",

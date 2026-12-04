@@ -33,6 +33,7 @@ func (p *prodClient) SetFolder(ctx context.Context, instanceId, releaseId int64,
 	}
 
 	err = p.makeDiscogsRequest(
+		ctx,
 		"POST",
 		fmt.Sprintf("/users/%v/collection/folders/%v/releases/%v/instances/%v",
 			p.user.GetUsername(), folderId, releaseId, instanceId),
@@ -49,6 +50,7 @@ func (p *prodClient) SetFolder(ctx context.Context, instanceId, releaseId int64,
 func (p *prodClient) GetUserFolders(ctx context.Context) ([]*pb.Folder, error) {
 	gfr := &GetFolderResponse{}
 	err := p.makeDiscogsRequest(
+		ctx,
 		"GET",
 		fmt.Sprintf("/users/%v/collection/folders",
 			p.user.GetUsername()),
