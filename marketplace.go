@@ -164,7 +164,7 @@ func parseStatsFromJSON(stats *dsStats, releaseId int64) (*pb.ReleaseStats, erro
 func (p *prodClient) GetReleaseStats(ctx context.Context, releaseId int64) (*pb.ReleaseStats, error) {
 	url := fmt.Sprintf("https://www.discogs.com/release/%v", releaseId)
 	str := &strpass{}
-	err := p.makeDiscogsRequest("SGET", url, "", "release", str)
+	err := p.makeDiscogsRequest(ctx, "SGET", url, "", "release", str)
 	if err != nil {
 		return nil, err
 	}
@@ -286,6 +286,7 @@ func (p *prodClient) GetReleaseStats(ctx context.Context, releaseId int64) (*pb.
 func (p *prodClient) ListSales(ctx context.Context, page int32) ([]*pb.SaleItem, *pb.Pagination, error) {
 	cr := &InventoryResponse{}
 	err := p.makeDiscogsRequest(
+		ctx,
 		"GET",
 		fmt.Sprintf("/users/%v/inventory?page=%d&per_page=100&sort=listed&sort_order=desc", p.user.GetUsername(), page),
 		"",
@@ -388,6 +389,7 @@ func (p *prodClient) GetOrder(ctx context.Context, orderId string) (*pb.Order, e
 
 	gsr := &OrderResponse{}
 	err := p.makeDiscogsRequest(
+		ctx,
 		"GET",
 		gsURL,
 		"",
@@ -412,6 +414,7 @@ func (p *prodClient) ListOrders(ctx context.Context, createdAfter time.Time, pag
 
 	resp := &OrdersResponse{}
 	err := p.makeDiscogsRequest(
+		ctx,
 		"GET",
 		endpoint,
 		"",
@@ -435,6 +438,7 @@ func (p *prodClient) GetSale(ctx context.Context, saleId int64) (*pb.SaleItem, e
 
 	gsr := &GetSaleResponse{}
 	err := p.makeDiscogsRequest(
+		ctx,
 		"GET",
 		gsURL,
 		"",
@@ -483,6 +487,7 @@ func (p *prodClient) CreateSale(ctx context.Context, params *pb.SaleParams) (int
 	csr := &CreateSaleResponse{}
 	log.Printf("%v", string(v))
 	err = p.makeDiscogsRequest(
+		ctx,
 		"POST",
 		csURL,
 		string(v),
@@ -511,7 +516,7 @@ func (p *prodClient) UpdateSale(ctx context.Context, saleId int64, releaseId int
 
 	csr := &CreateSaleResponse{}
 	log.Printf("%v", string(v))
-	err = p.makeDiscogsRequest("POST", csURL, string(v), "/marketplace/listings/sid", csr)
+	err = p.makeDiscogsRequest(ctx, "POST", csURL, string(v), "/marketplace/listings/sid", csr)
 	if err != nil {
 		return err
 	}
@@ -534,7 +539,7 @@ func (p *prodClient) UpdateSaleState(ctx context.Context, saleId int64, releaseI
 
 	csr := &CreateSaleResponse{}
 	log.Printf("%v", string(v))
-	err = p.makeDiscogsRequest("POST", csURL, string(v), "/marketplace/listings/sid", csr)
+	err = p.makeDiscogsRequest(ctx, "POST", csURL, string(v), "/marketplace/listings/sid", csr)
 	if err != nil {
 		return err
 	}
@@ -561,7 +566,7 @@ type SaleStatsResponse struct {
 func (p *prodClient) GetSaleStats(ctx context.Context, releaseId int64) (*pb.SaleStats, error) {
 	csURL := fmt.Sprintf("/marketplace/price_suggestions/%v", releaseId)
 	ssr := &SaleStatsResponse{}
-	err := p.makeDiscogsRequest("GET", csURL, "", "/marketplace/price_suggestions/rid", ssr)
+	err := p.makeDiscogsRequest(ctx, "GET", csURL, "", "/marketplace/price_suggestions/rid", ssr)
 	if err != nil {
 		return nil, err
 	}

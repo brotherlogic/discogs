@@ -26,8 +26,9 @@ type Downloader interface {
 }
 
 const (
-	THROTTLE_REQUESTS = 60
-	THROTTLE_WINDOW   = time.Minute
+	THROTTLE_REQUESTS        = 60
+	THROTTLE_WINDOW          = time.Minute
+	DEFAULT_DOWNLOAD_TIMEOUT = 2 * time.Minute
 )
 
 type prodClient struct {
@@ -41,7 +42,8 @@ type prodClient struct {
 
 	requestTimes []time.Time
 
-	downloader Downloader
+	downloader      Downloader
+	downloadTimeout time.Duration
 
 	callCount int32
 }
@@ -126,9 +128,10 @@ func (p *prodClient) ForUser(user *pb.User) Discogs {
 		getter: &oauthGetter{key: user.GetUserToken(), secret: user.GetUserSecret(),
 			conf: p.getter.config(),
 		},
-		personalToken: user.GetPersonalToken(),
-		user:          user,
-		downloader:    p.downloader,
+		personalToken:   user.GetPersonalToken(),
+		user:            user,
+		downloader:      p.downloader,
+		downloadTimeout: p.downloadTimeout,
 	}
 }
 
@@ -138,12 +141,21 @@ var (
 	}, []string{"request_type", "endpoint", "response", "response_code"})
 )
 
-func (d *prodClient) makeDiscogsRequest(rtype, path string, data string, ep string, obj interface{}) error {
+func (d *prodClient) makeDiscogsRequest(ctx context.Context, rtype, path string, data string, ep string, obj interface{}) error {
+	if ctx == nil {
+		ctx = context.TODO()
+	}
 	d.callCount++
 	if rtype == "SGET" {
 		if d.downloader != nil {
 			log.Printf("Running SGET with specified downloader")
-			data, err := d.downloader.Download(context.Background(), path)
+			timeout := d.downloadTimeout
+			if timeout <= 0 {
+				timeout = DEFAULT_DOWNLOAD_TIMEOUT
+			}
+			dlCtx, cancel := context.WithTimeout(ctx, timeout)
+			defer cancel()
+			data, err := d.downloader.Download(dlCtx, path)
 			if err != nil {
 				return err
 			}
@@ -216,12 +228,12 @@ func (d *prodClient) makeDiscogsRequest(rtype, path string, data string, ep stri
 	case "GET":
 		resp, err = httpClient.Get(fullPath)
 	case "PUT":
-		req, _ := http.NewRequest("PUT", fullPath, bytes.NewBuffer([]byte(data)))
+		req, _ := http.NewRequestWithContext(ctx, "PUT", fullPath, bytes.NewBuffer([]byte(data)))
 		req.Header.Set("Content-Type", "application/json")
 		log.Printf("DATA: %v", string(data))
 		resp, err = httpClient.Do(req)
 	case "DELETE":
-		req, _ := http.NewRequest("DELETE", fullPath, bytes.NewBuffer([]byte("")))
+		req, _ := http.NewRequestWithContext(ctx, "DELETE", fullPath, bytes.NewBuffer([]byte("")))
 		req.Header.Set("Content-Type", "application/json")
 		resp, err = httpClient.Do(req)
 	default:
