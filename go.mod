@@ -1,6 +1,6 @@
 module github.com/brotherlogic/discogs
 
-go 1.20
+go 1.25.0
 
 require (
 	github.com/dghubble/oauth1 v0.7.2
@@ -20,6 +20,6 @@ require (
 	github.com/prometheus/procfs v0.12.0 // indirect
 	github.com/stretchr/testify v1.8.4 // indirect
 	golang.org/x/sys v0.17.0 // indirect
-	golang.org/x/text v0.14.0 // indirect
+	golang.org/x/text v0.39.0 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20231106174013-bbf56f31fb17 // indirect
 )
